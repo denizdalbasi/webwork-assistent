@@ -1,0 +1,39 @@
+﻿Project Contributions
+Fergus: front-end and communication
+* General front-end and UI.
+* Question preview.
+* Client–server communication.
+* Built the frontend UI and basic functionality.
+Chinmay: practice mode and calculators
+* Practice mode: hide the answers, let students re-answer, and restore the page exactly.
+* Desmos integration: an on/off toggle and a first-use acknowledgement.
+* Calculator extension.
+* With Kenn, the preview features.
+Deniz: PDF reader and question difficulty
+* PDF question reader: upload a textbook PDF, extract and list the questions, and find solutions.
+* Question statistics and difficulty classification: average attempts and time per question, and sorting questions into hard, medium and easy.
+Victor: user data and leaderboard
+* User data and leaderboard: attempts, solving time, completion time and ranking rules.
+* Client–server communication.
+Kenn: previewing and sessions
+* Automatic previewer: live math preview, syntax-error suggestions, and accept or reject.
+* WeBWorK session timeout: expiry warnings and automatic answer saving.
+* The preview features.
+Team-wide tasks
+* Brainstorming the project idea and problem areas: WeBWorK, an event organiser, recycling, AI misconduct and study spaces.
+* Comparing candidate features for feasibility and importance.
+* Sketching the software architecture: controllers, views and models.
+* Examining WeBWorK's GitHub files and documentation.
+* Building backend data collection and analysis.
+* Bug testing, fixes and final improvements.
+
+
+
+
+
+
+Acknowledgements
+We would like to thank the WeBWorK Project for building and maintaining the platform this extension is designed for, and the course instructors and teaching assistants for their feedback and guidance throughout the project. We also thank Desmos for making its graphing and 3D calculators available to embed.
+We also want to acknowledge related work. Partway through the project, we discovered that a WeBWorK browser extension already existed. We had not seen it when we chose our project idea, and we did not use any of its code or design. Its existence did not change our direction, but we are grateful to its creators for showing that students want a better WeBWorK experience.
+Our extension takes a different approach. It focuses on analysis and practice: it tracks attempts and solving time, classifies questions as easy, medium or hard from how students actually perform, and ranks users on a leaderboard. It also reads textbook PDFs to pull out practice questions and offers a practice mode for re-trying finished problems. Quality-of-life features such as the live equation preview, calculators and Desmos integration sit alongside these, but the analytical tools are what set our project apart.
+Finally, we thank each other. Fergus, Chinmay, Deniz, Victor and Kenn each took ownership of different parts of the extension and worked through the bugs together.

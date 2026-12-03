@@ -1,0 +1,71 @@
+{
+    "manifest_version": 3,
+    "name": "WeBWorK Live Preview",
+    "version": "1.0.0",
+    "description": "Live mathematical previews and local answer protection for WeBWorK.",
+    "permissions": [
+        "storage",
+        "activeTab",
+        "alarms"
+    ],
+    "host_permissions": [
+        "https://webwork.elearning.ubc.ca/*",
+        "http://127.0.0.1:8000/*",
+        "https://webwork-extension.onrender.com/*"
+    ],
+    "action": {
+        "default_popup": "popup.html"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "https://webwork.elearning.ubc.ca/webwork2/*"
+            ],
+            "js": [
+                "katex.min.js",
+                "leaderboard/tracker.js",
+                "leaderboard/popup.js",
+                "study/timer.js",
+                "content.js",
+                "session/session-protection.js",
+                "calculator/calc-engine.js",
+                "calculator/calc-ui.js",
+                "calculator/tools.js",
+                "practice/practice-mode.js"
+            ],
+            "css": [
+                "styles.css",
+                "practice/practice-mode.css"
+            ],
+            "run_at": "document_idle"
+        },
+        {
+            "matches": [
+                "https://webwork.elearning.ubc.ca/webwork2/*"
+            ],
+            "js": [
+                "session/auth-monitor.js"
+            ],
+            "run_at": "document_start",
+            "world": "MAIN"
+        }
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "katex.min.css",
+                "fonts/*",
+                "popup.html",
+                "popup.css",
+                "study/timer.css",
+                "calculator/*"
+            ],
+            "matches": [
+                "https://webwork.elearning.ubc.ca/*"
+            ]
+        }
+    ],
+    "background": {
+        "service_worker": "leaderboard/background.js"
+    }
+}

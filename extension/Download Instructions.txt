@@ -1,0 +1,16 @@
+﻿1. Download the extension from GitHub
+1. Open the project's GitHub repository in your browser.
+2. Switch to the milestone 4 branch using the branch dropdown at the top left.
+3. Open the extension folder.
+4. Download every file in the folder and save them all together in one new folder on your computer (for example, a folder called "WeBWorK Helper").
+5. Remember where you saved that folder. You'll need to select it in Chrome in the next step.
+2. Load it into Chrome
+1. Open Chrome, type chrome://extensions in the address bar, and press Enter.
+2. Turn on Developer mode using the toggle in the top-right corner.
+3. Click Load unpacked.
+4. Select the folder you created in step 1, then click Select Folder.
+5. WeBWorK Helper should now appear in your extensions list. Check that its version number matches the latest version.
+6. (Optional) Click the puzzle-piece icon in Chrome's toolbar, then click the pin next to WeBWorK Helper to keep its icon visible.
+3. Use it
+* Open a WeBWorK problem page, then refresh it. The extension only loads when a page loads.
+* Click the extension's toolbar icon to open the calculator popup on any page.

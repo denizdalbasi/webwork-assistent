@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WeBWorK Assistant</title>
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="study/timer.css" />
+    <link rel="stylesheet" href="calc.css" />
+  </head>
+
+  <body>
+    <header class="app-header">
+      <div>
+        <h3>WeBWorK Assistant</h3>
+        <p class="subtitle">Preview, Session Guard &amp; Analytics</p>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tab-preview">Main</button>
+      <button type="button" class="tab-btn" data-tab="tab-pdf">PDF</button>
+      <button type="button" class="tab-btn" data-tab="tab-stats">Stats</button>
+      <button type="button" class="tab-btn" data-tab="tab-study">Study</button>
+      <button type="button" class="tab-btn" data-tab="tab-leaderboard">Leaderboard</button>
+    </nav>
+
+    <!-- TAB 1: Preview & Session Protection -->
+    <div id="tab-preview" class="tab-panel active">
+
+      <!-- Preview and feature toggles -->
+      <section class="card">
+
+        <label class="toggle">
+          <span>Live Math Preview</span>
+          <input type="checkbox" id="enabled" />
+          <span class="slider"></span>
+        </label>
+
+        <label class="toggle">
+          <span>Show Docked Panel</span>
+          <input type="checkbox" id="floatingPanelEnabled" />
+          <span class="slider"></span>
+        </label>
+
+        <label class="toggle">
+          <span>Enable Calculator</span>
+          <input type="checkbox" id="calculatorEnabled" />
+          <span class="slider"></span>
+        </label>
+
+      </section>
+
+      <!-- Answer Saver settings -->
+      <section class="card">
+        <h4>Answer Saver</h4>
+
+        <label class="toggle">
+          <span>Enable Answer Saver</span>
+          <input type="checkbox" id="protectionEnabled" />
+          <span class="slider"></span>
+        </label>
+
+        <label class="toggle">
+          <span>Show Answer Restoration Notifications</span>
+          <input type="checkbox" id="restorationNotificationEnabled" />
+          <span class="slider"></span>
+        </label>
+
+        <p id="sessionStatus" class="status">Checking status...</p>
+
+        <div class="actions">
+          <button id="saveAnswers" class="btn-primary">Save answers now</button>
+          <button id="restoreAnswers">Restore manual snapshot</button>
+        </div>
+
+        <p class="note">Auto-backups save while typing. Manual snapshots only update when you click save.</p>
+      </section>
+    </div>
+
+    <!-- TAB 2: PDF Extractor -->
+    <div id="tab-pdf" class="tab-panel">
+      <section class="card ww-pdf-card">
+        <div class="ww-pdf-header">
+          <div class="ww-pdf-title-wrap">
+            <span class="ww-pdf-icon" aria-hidden="true">PDF</span>
+            <div>
+              <h4 class="ww-pdf-title">Question Extractor</h4>
+              <p class="ww-pdf-subtitle">Extract question pages into a study PDF</p>
+            </div>
+          </div>
+          <span id="pdfPageBadge" class="ww-pdf-pill" hidden>0 pages</span>
+        </div>
+
+        <label class="ww-pdf-dropzone" for="pdfFileInput">
+          <span class="ww-pdf-dropzone-text">
+            <span id="pdfFileName" class="ww-pdf-filename">Choose a PDF file</span>
+            <span id="pdfFileMeta" class="ww-pdf-filemeta">No PDF selected yet</span>
+          </span>
+          <span class="ww-pdf-browse">Browse</span>
+        </label>
+        <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="ww-pdf-hidden-input" />
+
+        <div id="pdfExtractStatus" class="ww-pdf-status" data-state="info" role="status">
+          <span class="ww-pdf-dot" aria-hidden="true"></span>
+          <span id="pdfExtractStatusText">No PDF selected yet.</span>
+        </div>
+
+        <div class="ww-pdf-actions">
+          <button id="extractPdfBtn" type="button" class="ww-pdf-btn-primary">Extract &amp; Download</button>
+          <button id="clearPdfBtn" type="button">Clear</button>
+        </div>
+
+        <div id="pdfResultCard" class="ww-pdf-result" hidden>
+          <div class="ww-pdf-result-row">
+            <span class="ww-pdf-result-label">File</span>
+            <span id="pdfOutputFile" class="ww-pdf-result-val">—</span>
+          </div>
+          <div class="ww-pdf-result-row">
+            <span class="ww-pdf-result-label">Size</span>
+            <span id="pdfOutputSize" class="ww-pdf-result-val">—</span>
+          </div>
+          <p id="pdfExtractOutput" class="ww-pdf-result-note"></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: Question Difficulty Statistics -->
+    <div id="tab-stats" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h4>Question Difficulty</h4>
+          <button id="refreshStatsBtn" type="button" class="btn-small">Refresh</button>
+        </div>
+
+        <p id="statsStatus" class="status">Click Refresh to load question stats.</p>
+        <div id="statsList" class="stats-list"></div>
+      </section>
+    </div>
+
+    <!-- TAB 4: Study -->
+    <div id="tab-study" class="tab-panel">
+      <section class="card">
+        <h4>Study Timer</h4>
+
+        <div id="timer-display">00:00:00</div>
+
+        <div id="timer-controls">
+          <button id="timer-toggle">Start</button>
+          <button id="timer-reset">Reset</button>
+        </div>
+
+        <p id="timer-status">Ready to start</p>
+      </section>
+    </div>
+
+    <!-- TAB 5: Leaderboard -->
+    <section id="tab-leaderboard" class="tab-panel card">
+      <form id="leaderboardJoin" hidden>
+        <h4>Join the leaderboard</h4>
+        <p>
+          Participants can see your username, focused work time, completed questions, and graded submissions for each
+          assignment.
+        </p>
+        <label for="leaderboardUsername">Pick a nickname</label>
+        <input
+          id="leaderboardUsername"
+          name="username"
+          type="text"
+          pattern="[A-Za-z0-9_]{3,20}"
+          minlength="3"
+          maxlength="20"
+          aria-describedby="leaderboardUsernameHint"
+          required />
+        <p id="leaderboardUsernameHint" class="subtitle">
+          3–20 letters, numbers, or underscores. Use a nickname you’re comfortable sharing.
+        </p>
+        <button type="submit">Join</button>
+      </form>
+      <div id="leaderboardControls" hidden>
+        <p id="leaderboardMember"></p>
+        <button type="button" id="leaderboardRefresh">Refresh</button>
+        <button type="button" id="leaderboardLeave">Leave and delete stats</button>
+      </div>
+      <p id="leaderboardStatus" role="status"></p>
+      <table id="leaderboardStandings" hidden>
+        <caption id="leaderboardAssignment"></caption>
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Username</th>
+            <th scope="col">Done</th>
+            <th scope="col">Attempts</th>
+            <th scope="col">Time</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <script src="calculator/calc-engine.js"></script>
+    <script src="calculator/calc-ui.js"></script>
+    <script src="popup.js"></script>
+    <script src="leaderboard/popup.js"></script>
+    <script src="study/timer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+#study-timer {
+    text-align: center;
+    padding: 15px;
+    border-radius: 8px;
+}
+
+#timer-display {
+    font-size: 36px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    margin: 15px 0;
+}
+
+#timer-controls {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+#timer-controls button {
+    padding: 8px 15px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    color: white;
+}
+
+#timer-toggle {
+    background-color: #28a745;
+    min-width: 80px;
+}
+
+#timer-toggle.running {
+    background-color: #d97706;
+}
+
+#timer-reset {
+    background-color: #dc3545;
+}
+
+#timer-controls button:hover {
+    opacity: 0.85;
+}
+
+#timer-controls button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+#timer-status {
+    font-size: 12px;
+    margin-top: 10px;
+    color: #888;
+}

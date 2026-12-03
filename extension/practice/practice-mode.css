@@ -1,0 +1,72 @@
+.ww-practice-hidden { display: none !important; }
+
+.ww-practice-bar {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #c9d3de;
+  border-radius: 6px;
+  background: #f4f7fa;
+  color: #1b2733;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.ww-practice-bar.is-active {
+  border-color: #1f5fae;
+  background: #eaf1fb;
+}
+
+.ww-practice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ww-practice-title { font-weight: 600; margin-right: auto; }
+
+.ww-practice-bar button {
+  padding: 6px 12px;
+  border: 1px solid #1f5fae;
+  border-radius: 4px;
+  background: #1f5fae;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ww-practice-bar button.secondary {
+  background: #fff;
+  color: #1f5fae;
+}
+
+.ww-practice-bar button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ww-practice-bar button:focus-visible {
+  outline: 2px solid #1b2733;
+  outline-offset: 2px;
+}
+
+.ww-practice-help { margin: 6px 0 0; color: #51606e; font-size: 13px; }
+
+.ww-practice-note {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+.ww-practice-note[hidden] { display: none; }
+.ww-practice-note.incorrect { background: #fdecec; color: #9b1c1c; }
+.ww-practice-note.info      { background: #fff6dd; color: #6b4e00; }
+.ww-practice-note.correct   { background: #e5f5e8; color: #1d6b2c; }
+
+input.ww-practice-correct, select.ww-practice-correct, textarea.ww-practice-correct {
+  border-color: #1d8a3a !important;
+  box-shadow: 0 0 0 2px rgba(29, 138, 58, 0.35) !important;
+}
+input.ww-practice-incorrect, select.ww-practice-incorrect, textarea.ww-practice-incorrect {
+  border-color: #b3261e !important;
+  box-shadow: 0 0 0 2px rgba(179, 38, 30, 0.3) !important;
+}
