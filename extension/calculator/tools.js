@@ -233,7 +233,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
     }
   });
   const calcUI = WWCalcUI.mount(calcPanel.el);
-
   calcBtn.addEventListener("click", () => {
     if (calcPanel.isOpen()) {
       calcPanel.close();
@@ -393,11 +392,13 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
     closeLabel: "Hide 3D calculator",
     url: DESMOS_3D_URL,
     button: threeDBtn,
-    rightGap: 16 + 300 + 12 + 28, // offset so it does not sit exactly on top of the 2D panel
+    rightGap: 16 + 300 + 12 + 28,
     bottomGap: 72 + 28,
     size: { w: 560, h: 440 }
   });
 
+  // Calculator panels start closed on every fresh load or page reload.
+  notifyCalcState(false);
   shadow.append(graphView.panel.el, threeDView.panel.el, calcPanel.el, launcher);
   document.documentElement.append(host);
 })();

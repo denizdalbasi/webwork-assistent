@@ -7,7 +7,7 @@
 .wwc {
   box-sizing: border-box;
   width: 100%;
-  padding: 12px;
+  padding: 10px 12px 12px;
   background: #2b3441;
   color: #f3f6f9;
   font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -34,7 +34,7 @@
   list-style: none;
   margin: 0 0 4px;
   padding: 0;
-  max-height: 84px;
+  max-height: 54px;
   overflow-y: auto;
 }
 .wwc-history:empty { display: none; }
@@ -86,7 +86,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 .wwc-mode button {
   margin: 0;
@@ -103,18 +103,18 @@
 .wwc-mode button:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
 .wwc-note {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: #aab6c3;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .wwc-keys {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: 42px;
-  gap: 6px;
-  margin-top: 12px;
+  grid-auto-rows: 38px;
+  gap: 5px;
+  margin-top: 8px;
 }
 .wwc-key {
   margin: 0;
@@ -144,8 +144,8 @@
     ["cos", "cos(", "operand", "cosine", "wwc-fn"],
     ["tan", "tan(", "operand", "tangent", "wwc-fn"],
     ["√", "sqrt(", "operand", "square root", "wwc-fn"],
-    ["ln", "ln(", "operand", "natural logarithm", "wwc-fn"],
-    ["log10", "log10(", "operand", "logarithm base 10", "wwc-fn"],
+    ["ln", "ln(", "operand", "natural logarithm base e", "wwc-fn"],
+    ["log10", "log10(", "operand", "base 10 logarithm", "wwc-fn"],
     ["π", "pi", "operand", "pi", "wwc-fn"],
     ["e", "e", "operand", "Euler's number", "wwc-fn"],
     ["(", "(", "operand", "open parenthesis", "wwc-fn"],
@@ -211,7 +211,11 @@
 
     const keys = el("div", "wwc-keys");
     KEYS.forEach(([label, insert, kind, aria, cls]) => {
-      const b = el("button", "wwc-key " + cls, { type: "button", "aria-label": aria });
+      const b = el("button", "wwc-key " + cls, {
+        type: "button",
+        "aria-label": aria,
+        title: aria
+      });
       b.textContent = label;
       b.addEventListener("click", () => press(insert, kind));
       keys.append(b);
@@ -228,11 +232,9 @@
 
     const NOTES = {
       rad:
-        "Using radians for sin, cos, tan and their inverses, the same as WeBWorK. " +
-        "log is the natural log; log10 is base 10.",
+        "Radians mode (WeBWorK default). log(...) and log10(...) are base 10; ln(...) is natural log (base e).",
       deg:
-        "Using degrees for sin, cos, tan and their inverses. WeBWorK expects radians, " +
-        "so switch back before entering answers there. log is the natural log; log10 is base 10."
+        "Degrees mode (WeBWorK uses radians). log(...) and log10(...) are base 10; ln(...) is natural log (base e)."
     };
 
     function renderAngle() {

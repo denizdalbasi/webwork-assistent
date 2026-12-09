@@ -18,14 +18,29 @@
     // ==========================================
     // IDENTIFY THE CURRENT WEBWORK PROBLEM
     // ==========================================
+    function getCurrentWeBWorKUser() {
+        return (
+            document.querySelector('input[name="user"]')?.value?.trim() ||
+            document.querySelector('input[name="effectiveUser"]')?.value?.trim() ||
+            ""
+        );
+    }
+
+    function getBackupStorageKey(userId, problemKey) {
+        if (!userId || !problemKey) return null;
+        // Normalize userId case so "StudentA" and "studenta" map to the same account
+        return `wwlp_backup::${encodeURIComponent(userId.toLowerCase())}::${encodeURIComponent(problemKey)}`;
+    }
 
     function getProblemKey(prefix) {
         const url = new URL(location.href);
 
-        // Exclude effectiveUser from the backup key.
+        // Exclude effectiveUser from the URL portion of the key, then scope by account.
         url.searchParams.delete("effectiveUser");
+        const rawProblem = url.origin + url.pathname + url.search;
+        const userId = getCurrentWeBWorKUser().toLowerCase() || "anonymous";
 
-        return prefix + url.origin + url.pathname + url.search;
+        return `${prefix}${encodeURIComponent(userId)}::${rawProblem}`;
     }
 
     // Automatic and manual backups use different storage keys.

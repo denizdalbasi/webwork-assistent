@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://webwork-extension.onrender.com";
+const API_BASE_URL = "http://localhost:8000";
 
 // Add near the top of popup.js
 const dockRoot = document.currentScript?.getRootNode?.();

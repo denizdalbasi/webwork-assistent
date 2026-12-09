@@ -7,49 +7,113 @@ class CalcError extends Error {}
 const CONSTANTS = { pi: Math.PI, e: Math.E };
 
 const FUNCTIONS = {
-  sqrt: Math.sqrt, abs: Math.abs, exp: Math.exp,
-  ln: Math.log,          // WeBWorK: log(x) is the natural log
-  log: Math.log,
+  sqrt: Math.sqrt,
+  cbrt: Math.cbrt,
+  abs: Math.abs,
+  exp: Math.exp,
+  ln: Math.log,
+  log: Math.log10,
   log10: Math.log10,
-  sin: Math.sin, cos: Math.cos, tan: Math.tan,
-  asin: Math.asin, acos: Math.acos, atan: Math.atan,
-  arcsin: Math.asin, arccos: Math.acos, arctan: Math.atan,
-  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+  sin: Math.sin,
+  cos: Math.cos,
+  tan: Math.tan,
+  asin: Math.asin,
+  acos: Math.acos,
+  atan: Math.atan,
+  arcsin: Math.asin,
+  arccos: Math.acos,
+  arctan: Math.atan,
+  sinh: Math.sinh,
+  cosh: Math.cosh,
+  tanh: Math.tanh,
   sec: (x) => 1 / Math.cos(x),
   csc: (x) => 1 / Math.sin(x),
   cot: (x) => 1 / Math.tan(x),
-  floor: Math.floor, ceil: Math.ceil
+  floor: Math.floor,
+  ceil: Math.ceil,
+  round: Math.round
 };
 
 function tokenize(src) {
   const tokens = [];
   let i = 0;
+  let hadSpaceSinceLastToken = false;
+
   while (i < src.length) {
     const ch = src[i];
-    if (/\s/.test(ch)) { i++; continue; }
+
+    if (/\s/.test(ch)) {
+      hadSpaceSinceLastToken = true;
+      i++;
+      continue;
+    }
+
+    const prevToken = tokens[tokens.length - 1];
 
     const num = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(src.slice(i));
     if (num) {
+      const rawNum = num[0];
+      const afterNum = src[i + rawNum.length];
+
+      // Reject whitespace separating numbers (e.g. "1 000") or extra decimals (e.g. "1.2.3")
+      if (
+        (hadSpaceSinceLastToken && prevToken && prevToken.type === "num") ||
+        afterNum === "."
+      ) {
+        throw new CalcError("Invalid expression");
+      }
+
       // Avoid treating "2e" (Euler's constant) as an exponent: regex requires digits after e.
-      tokens.push({ type: "num", value: parseFloat(num[0]) });
-      i += num[0].length;
+      tokens.push({ type: "num", value: parseFloat(rawNum) });
+      i += rawNum.length;
+      hadSpaceSinceLastToken = false;
       continue;
+    }
+
+    if (ch === ".") {
+      throw new CalcError("Invalid expression");
     }
 
     const id = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
     if (id) {
       tokens.push({ type: "id", value: id[0].toLowerCase() });
       i += id[0].length;
+      hadSpaceSinceLastToken = false;
       continue;
     }
 
-    if (src.startsWith("**", i)) { tokens.push({ type: "op", value: "^" }); i += 2; continue; }
-    if ("+-*/^()!".includes(ch)) { tokens.push({ type: "op", value: ch }); i++; continue; }
-    if (ch === "×") { tokens.push({ type: "op", value: "*" }); i++; continue; }
-    if (ch === "÷") { tokens.push({ type: "op", value: "/" }); i++; continue; }
-    if (ch === "π") { tokens.push({ type: "id", value: "pi" }); i++; continue; }
+    if (src.startsWith("**", i)) {
+      tokens.push({ type: "op", value: "^" });
+      i += 2;
+      hadSpaceSinceLastToken = false;
+      continue;
+    }
+    if ("+-*/^()!".includes(ch)) {
+      tokens.push({ type: "op", value: ch });
+      i++;
+      hadSpaceSinceLastToken = false;
+      continue;
+    }
+    if (ch === "×") {
+      tokens.push({ type: "op", value: "*" });
+      i++;
+      hadSpaceSinceLastToken = false;
+      continue;
+    }
+    if (ch === "÷") {
+      tokens.push({ type: "op", value: "/" });
+      i++;
+      hadSpaceSinceLastToken = false;
+      continue;
+    }
+    if (ch === "π") {
+      tokens.push({ type: "id", value: "pi" });
+      i++;
+      hadSpaceSinceLastToken = false;
+      continue;
+    }
 
-    throw new CalcError(`Unexpected character "${ch}"`);
+    throw new CalcError("Invalid expression");
   }
   return tokens;
 }
@@ -65,23 +129,35 @@ function factorial(n) {
 const TRIG_IN = new Set(["sin", "cos", "tan", "sec", "csc", "cot"]);
 const TRIG_OUT = new Set(["asin", "acos", "atan", "arcsin", "arccos", "arctan"]);
 
-// Apply a named function, honouring the angle mode ("rad" or "deg")
 function callFunction(name, arg, deg) {
   let a = arg;
   if (deg && TRIG_IN.has(name)) {
     a = (arg * Math.PI) / 180;
-    // exactly where cos (or sin) is zero the result is undefined, not a huge number
-    if ((name === "tan" || name === "sec") && Math.abs(Math.cos(a)) < 1e-12) {
+  }
+
+  if (TRIG_IN.has(name)) {
+    // At odd multiples of pi/2 (or 90 deg), cos(a) is ~0 so tan and sec are undefined
+    if ((name === "tan" || name === "sec") && Math.abs(Math.cos(a)) < 1e-15) {
       throw new CalcError("Result is undefined");
     }
-    if ((name === "csc" || name === "cot") && Math.abs(Math.sin(a)) < 1e-12) {
+    // At multiples of pi (or 180 deg), sin(a) is ~0 so csc and cot are undefined
+    if ((name === "csc" || name === "cot") && Math.abs(Math.sin(a)) < 1e-15) {
       throw new CalcError("Result is undefined");
     }
   }
+
   let r = FUNCTIONS[name](a);
-  if (deg && TRIG_OUT.has(name)) r = (r * 180) / Math.PI;
-  // remove floating-point noise such as sin(pi) = 1.2e-16
-  if ((name === "sin" || name === "cos" || name === "tan") && Math.abs(r) < 1e-12) r = 0;
+
+  if (deg && TRIG_IN.has(name)) {
+    if (name === "sin" && arg % 180 === 0) r = 0;
+    if (name === "cos" && Math.abs(arg % 180) === 90) r = 0;
+    if (name === "tan" && arg % 180 === 0) r = 0;
+  }
+
+  if (deg && TRIG_OUT.has(name)) {
+    r = (r * 180) / Math.PI;
+  }
+
   return r;
 }
 
@@ -192,8 +268,9 @@ function evaluate(src, options) {
     const t = tokens[pos];
     throw new CalcError(t.value === ")" ? "Extra closing parenthesis" : `Unexpected "${t.value}"`);
   }
-  if (!Number.isFinite(result)) throw new CalcError("Result is undefined");
-  return result;
+  if (Number.isNaN(result)) throw new CalcError("Result is undefined");
+  if (!Number.isFinite(result)) throw new CalcError("Result is too large");
+  return result;return result;
 }
 
 function formatResult(n) {

@@ -1,7 +1,7 @@
 (() => {
     "use strict";
 
-    const API_BASE_URL = "https://webwork-extension.onrender.com";
+    const API_BASE_URL = "http://localhost:8000";
     // Load KaTeX CSS directly from the Chrome extension.
     const katexStylesheet = document.createElement("link");
 
@@ -74,14 +74,98 @@
             startSize = null;
         });
     }
+    function formatExponentChain(expr) {
+        let s = expr;
+        const token = "(?:\\([^()]+\\)|[A-Za-z0-9_π]+)";
+        const pairRe = new RegExp(`(${token})\\s*\\^\\s*(${token})`);
+        
+        const chainRe = new RegExp(`(${token}(?:\\s*\\^\\s*${token})+)`, "g");
 
-    // Convert common WeBWorK-style mathematical input into LaTeX.
+        return s.replace(chainRe, chain => {
+            const parts = chain.split(/\s*\^\s*/);
+            if (parts.length < 2) return chain;
+
+            let acc = parts[parts.length - 1];
+            for (let i = parts.length - 2; i >= 0; i--) {
+                const base = parts[i];
+                const cleanAcc =
+                    acc.startsWith("(") && acc.endsWith(")") && !acc.slice(1, -1).includes("(")
+                        ? acc.slice(1, -1)
+                        : acc;
+                acc = `${base}^(${cleanAcc})`;
+            }
+            return acc;
+        });
+    }
+
+    function toReadablePreview(input) {
+        let s = input.trim();
+        if (!s) return "";
+
+        s = formatExponentChain(s);
+         s = s.replace(
+            /\b(sin|cos|tan|asin|acos|atan|arcsin|arccos|arctan|sinh|cosh|tanh|sec|csc|cot|sqrt|ln|log10|log|exp|floor|ceil)\s*(?!\()([A-Za-z0-9π]+(?:\s*[/^·*+-]\s*[A-Za-z0-9π().]+)*)/gi,
+            (_, fn, arg) => `${fn.toLowerCase()}(${arg.trim()})`
+        );
+
+        const symbols = {
+            infinity: "∞",
+            inf: "∞",
+            pi: "π",
+            theta: "θ",
+            alpha: "α",
+            beta: "β",
+            gamma: "γ"
+        };
+
+        for (const [word, symbol] of Object.entries(symbols)) {
+            s = s.replace(new RegExp("\\b" + word + "\\b", "gi"), symbol);
+        }
+
+        s = s.replace(/sqrt\(([^()]*)\)/gi, "√($1)");
+        s = s.replace(/\^([A-Za-z0-9]+)/g, "^$1");
+        s = s.replace(/\*/g, "·");
+        s = s.replace(/\b(sin|cos|tan|ln|log|exp)\(/gi, "$1(");
+
+        return s;
+    }
+
+
     function toLatex(input) {
         let s = input.trim();
 
         if (!s) return "";
 
-        // Convert common mathematical words into symbols.
+        // Convert square roots: sqrt(x) -> \sqrt{x}
+        s = s.replace(
+            /sqrt\(([^()]*)\)/gi,
+            "\\sqrt{$1}"
+        );
+
+        // Convert powers: x^2 -> x^{2}
+        s = s.replace(
+            /\^([A-Za-z0-9]+)/g,
+            "^{$1}"
+        );
+
+        // Convert multiplication: 2*x -> 2 \cdot x
+        s = s.replace(/\*/g, " \\cdot ");
+
+        // Convert simple fractions before replacing named symbols with "\" commands,
+        // e.g. pi/2 -> \frac{\pi}{2} and 1/pi -> \frac{1}{\pi}.
+        const operand = "(\\([^()]+\\)|\\\\[A-Za-z]+|[A-Za-z0-9.]+)";
+        s = s.replace(
+            new RegExp(`${operand}\\s*\\/\\s*${operand}`, "g"),
+            "\\frac{$1}{$2}"
+        );
+
+        // Convert common functions: sin(x) -> \sin\left(x\right)
+        s = s.replace(
+            /\b(sin|cos|tan|ln|log|exp)\(([^()]*)\)/gi,
+            "\\$1\\left($2\\right)"
+        );
+
+        // Convert common mathematical words into LaTeX symbols.
         const symbols = {
             infinity: "\\infty",
             inf: "\\infty",
@@ -99,38 +183,9 @@
             );
         }
 
-        // Convert square roots: sqrt(x) -> \sqrt{x}
-        s = s.replace(
-            /sqrt\(([^()]*)\)/gi,
-            "\\sqrt{$1}"
-        );
-
-        // Convert powers: x^2 -> x^{2}
-        s = s.replace(
-            /\^([A-Za-z0-9]+)/g,
-            "^{$1}"
-        );
-
-        // Convert multiplication: 2*x -> 2 \cdot x
-        s = s.replace(/\*/g, " \\cdot ");
-
-        // Convert simple fractions: 7/5 -> \frac{7}{5}
-        // Also supports expressions in parentheses, e.g. (x+1)/2.
-        s = s.replace(
-            /(\([^()]+\)|[A-Za-z0-9.]+)\s*\/\s*(\([^()]+\)|[A-Za-z0-9.]+)/g,
-            "\\frac{$1}{$2}"
-        );
-
-        // Convert common functions: sin(x) -> \sin(x)
-        s = s.replace(
-            /\b(sin|cos|tan|ln|log|exp)\(([^()]*)\)/gi,
-            "\\$1\\left($2\\right)"
-        );
-
         return s;
     }
 
-    // Determine whether a field is a WeBWorK answer field.
     function isAnswerField(field) {
         if (
             !(field instanceof HTMLInputElement ||
@@ -150,36 +205,13 @@
             !!field.closest("#answers, #problem, .problem-content");
     }
 
-    // Render the mathematical preview using local KaTeX.
     function renderMathPreview(field, target) {
-        const latex = toLatex(field.value || "");
-
-        if (!latex) {
+        const text = toReadablePreview(field.value || "");
+        if (!text) {
             target.replaceChildren();
             return;
         }
-
-        if (typeof katex === "undefined") {
-            console.error(
-                "[WeBWorK Preview] KaTeX has not loaded."
-            );
-            target.textContent = "Math renderer unavailable";
-            return;
-        }
-
-        try {
-            katex.render(latex, target, {
-                throwOnError: false,
-                displayMode: false,
-                strict: "ignore"
-            });
-        } catch (error) {
-            console.error(
-                "[WeBWorK Preview] KaTeX rendering error:",
-                error
-            );
-            target.textContent = "Could not render expression";
-        }
+        target.textContent = text;
     }
 
     // Update the preview when the answer changes.
@@ -595,7 +627,7 @@
                     host.hidden = true;
                     syncLayoutSpacing();
                 }
-            } else if (hiddenForCalc) {
+            } else {
                 hiddenForCalc = false;
                 if (isPaneEnabled) {
                     host.hidden = false;
@@ -643,9 +675,7 @@
         closePaneBtn.addEventListener("click", turnOffDockedPane);
 
         chrome.storage.local.get({ wwCalcOpen: false }, res => {
-            if (res.wwCalcOpen) {
-                setDockedHiddenForCalc(true);
-            }
+            setDockedHiddenForCalc(Boolean(res.wwCalcOpen));
         });
 
         chrome.storage.onChanged.addListener((changes, area) => {
