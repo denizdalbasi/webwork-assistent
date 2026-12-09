@@ -1,17 +1,5 @@
 const API_BASE_URL = "https://webwork-extension.onrender.com";
 
-const previewToggle = document.getElementById("enabled");
-const protectionToggle = document.getElementById("protectionEnabled");
-const panelToggle = document.getElementById("floatingPanelEnabled");
-
-const calculatorToggle = document.getElementById("calculatorEnabled");
-
-const sessionStatus = document.getElementById("sessionStatus");
-const saveButton = document.getElementById("saveAnswers");
-const restoreButton = document.getElementById("restoreAnswers");
-
-const STATUS_KEY = "wwlpProtectionStatus";
-
 // Add near the top of popup.js
 const dockRoot = document.currentScript?.getRootNode?.();
 const uiRoot =
@@ -21,6 +9,18 @@ const uiRoot =
 
 const $ = (id) => uiRoot.getElementById(id) || document.getElementById(id);
 const $$ = (sel) => Array.from(uiRoot.querySelectorAll(sel));
+
+const previewToggle = $("enabled");
+const protectionToggle = $("protectionEnabled");
+const panelToggle = $("floatingPanelEnabled");
+const notifToggle = $("restorationNotificationEnabled");
+const calculatorToggle = $("calculatorEnabled");
+
+const sessionStatus = $("sessionStatus");
+const saveButton = $("saveAnswers");
+const restoreButton = $("restoreAnswers");
+
+const STATUS_KEY = "wwlpProtectionStatus";
 
 let activeTabId = null;
 let connected = false;
@@ -309,7 +309,6 @@ function renderPopupHomeworkGroups() {
         select.value = popupPinnedHomework;
     }
 
-    // Filter strictly to the selected assignment when one is chosen
     const visibleGroups = popupPinnedHomework
         ? popupHomeworks.filter(g => g.homework === popupPinnedHomework)
         : [...popupHomeworks];
@@ -366,7 +365,6 @@ function renderPopupHomeworkGroups() {
     });
 }
 
-
 async function loadStatistics() {
     if (!statsStatus || !statsList) return;
     statsStatus.textContent = "Loading statistics...";
@@ -395,76 +393,89 @@ chrome.storage.local.get({ pinnedHomework: "" }, res => {
 refreshStatsBtn?.addEventListener("click", loadStatistics);
 uiRoot.querySelector('[data-tab="tab-stats"]')?.addEventListener("click", loadStatistics);
 
-
 // ==========================================
-// LOAD SETTINGS
+// LOAD & SAVE SETTINGS
 // ==========================================
 
-chrome.storage.local.get(
-    [
-        "previewEnabled",
-        "protectionEnabled",
-        "floatingPanelEnabled",
-        "calculatorEnabled"
-    ],
-    result => {
-        if (previewToggle) {
-            previewToggle.checked =
-                result.previewEnabled === undefined
-                    ? true
-                    : result.previewEnabled;
-        }
+function loadSettings() {
+    chrome.storage.local.get(
+        [
+            "previewEnabled",
+            "protectionEnabled",
+            "dockedPanelOpen",
+            "restorationNotificationEnabled",
+            "calculatorEnabled"
+        ],
+        result => {
+            if (previewToggle) {
+                previewToggle.checked =
+                    result.previewEnabled === undefined
+                        ? true
+                        : result.previewEnabled;
+            }
 
-        if (protectionToggle) {
-            protectionToggle.checked =
-                result.protectionEnabled === undefined
-                    ? true
-                    : result.protectionEnabled;
-        }
+            if (protectionToggle) {
+                protectionToggle.checked =
+                    result.protectionEnabled === undefined
+                        ? true
+                        : result.protectionEnabled;
+            }
 
-        if (panelToggle) {
-            panelToggle.checked =
-                result.floatingPanelEnabled === undefined
-                    ? true
-                    : result.floatingPanelEnabled;
-        }
+            if (panelToggle) {
+                panelToggle.checked =
+                    result.dockedPanelOpen === undefined
+                        ? true
+                        : result.dockedPanelOpen;
+            }
 
-        if (calculatorToggle) {
-        calculatorToggle.checked =
-            result.calculatorEnabled === undefined
-                ? true
-                : result.calculatorEnabled;
+            if (notifToggle) {
+                notifToggle.checked =
+                    result.restorationNotificationEnabled === undefined
+                        ? true
+                        : result.restorationNotificationEnabled;
+            }
+
+            if (calculatorToggle) {
+                calculatorToggle.checked =
+                    result.calculatorEnabled === undefined
+                        ? true
+                        : result.calculatorEnabled;
+            }
+        }
+    );
 }
-    }
-);
 
-// ==========================================
-// SAVE SETTINGS
-// ==========================================
-
-previewToggle?.addEventListener("change", () => {
-    chrome.storage.local.set({
-        previewEnabled: previewToggle.checked
+function bindSettingListeners() {
+    previewToggle?.addEventListener("change", () => {
+        chrome.storage.local.set({
+            previewEnabled: previewToggle.checked
+        });
     });
-});
 
-protectionToggle?.addEventListener("change", () => {
-    chrome.storage.local.set({
-        protectionEnabled: protectionToggle.checked
+    protectionToggle?.addEventListener("change", () => {
+        chrome.storage.local.set({
+            protectionEnabled: protectionToggle.checked
+        });
     });
-});
 
-panelToggle?.addEventListener("change", () => {
-    chrome.storage.local.set({
-        floatingPanelEnabled: panelToggle.checked
+    panelToggle?.addEventListener("change", () => {
+        chrome.storage.local.set({
+            dockedPanelOpen: panelToggle.checked
+        });
     });
-});
 
-calculatorToggle?.addEventListener("change", () => {
-    chrome.storage.local.set({
-        calculatorEnabled: calculatorToggle.checked
+    notifToggle?.addEventListener("change", () => {
+        chrome.storage.local.set({
+            restorationNotificationEnabled: notifToggle.checked
+        });
     });
-});
+
+    calculatorToggle?.addEventListener("change", () => {
+        chrome.storage.local.set({
+            calculatorEnabled: calculatorToggle.checked
+        });
+    });
+}
 
 // ==========================================
 // STATUS DISPLAY
@@ -626,26 +637,29 @@ restoreButton?.addEventListener("click", () => {
 });
 
 // ==========================================
-// UPDATE STATUS WHEN THE PAGE SAVES
+// STORAGE SYNC
 // ==========================================
 
-chrome.storage.onChanged.addListener(
-    (changes, area) => {
-        if (
-            area === "local" &&
-            changes[STATUS_KEY]
-        ) {
-            const status =
-                changes[STATUS_KEY].newValue;
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
 
-            if (status && status.message) {
-                displayStatus(status.message);
-            }
+    if (changes.dockedPanelOpen && panelToggle) {
+        panelToggle.checked = changes.dockedPanelOpen.newValue !== false;
+    }
+
+    if (changes.restorationNotificationEnabled && notifToggle) {
+        notifToggle.checked =
+            changes.restorationNotificationEnabled.newValue !== false;
+    }
+
+    if (changes[STATUS_KEY]) {
+        const status = changes[STATUS_KEY].newValue;
+        if (status && status.message) {
+            displayStatus(status.message);
         }
     }
-);
-chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.wwCalcOpen?.newValue === true) {
+
+    if (changes.wwCalcOpen?.newValue === true) {
         window.close();
     }
 });
@@ -654,4 +668,6 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // INITIALIZE
 // ==========================================
 
+loadSettings();
+bindSettingListeners();
 checkActiveTab();

@@ -472,7 +472,7 @@
         closePaneBtn.textContent = "×";
 
         dockActions.append(toggleCollapseBtn, closePaneBtn);
-        dockBar.append(dockLabel,dockActions);
+        dockBar.append(dockLabel, dockActions);
         shadow.appendChild(dockBar);
 
         const dockBody = document.createElement("div");
@@ -488,14 +488,105 @@
         let isCollapsed = false;
         let isPaneEnabled = true;
         let hiddenForCalc = false;
+        const lockAspectRatio = false;
+        let currentPaneWidth = PANE_WIDTH;
+        let currentPaneHeight = null;
+
+        const resizeHandle = document.createElement("div");
+        resizeHandle.title = "Drag corner to resize (hold Shift to lock aspect ratio)";
+        resizeHandle.style.cssText = `
+            position: fixed;
+            width: 18px;
+            height: 18px;
+            cursor: nesw-resize;
+            z-index: 2147483647;
+            background: rgba(37, 99, 235, 0.22);
+            border: 1px solid rgba(37, 99, 235, 0.55);
+            border-radius: 0 6px 0 6px;
+            touch-action: none;
+        `;
+        document.body.appendChild(resizeHandle);
+
+        function positionResizeHandle() {
+            if (!document.body.contains(host) || host.hidden || isCollapsed) {
+                resizeHandle.style.display = "none";
+                return;
+            }
+            const r = host.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) {
+                resizeHandle.style.display = "none";
+                return;
+            }
+            resizeHandle.style.display = "block";
+            resizeHandle.style.left = `${Math.max(4, Math.round(r.left - 4))}px`;
+            resizeHandle.style.top = `${Math.min(window.innerHeight - 14, Math.round(r.bottom - 14))}px`;
+        }
 
         function syncLayoutSpacing() {
             const shouldPad =
                 isPaneEnabled && !hiddenForCalc && !isCollapsed && window.innerWidth >= 1150;
-            document.body.style.paddingRight = shouldPad
-                ? `${PANE_WIDTH + 24}px`
-                : "";
+            const paneW = host.getBoundingClientRect().width || currentPaneWidth;
+            document.body.style.paddingRight = shouldPad ? `${Math.round(paneW) + 24}px` : "";
+            requestAnimationFrame(positionResizeHandle);
         }
+
+        let dragState = null;
+        resizeHandle.addEventListener("pointerdown", e => {
+            if (isCollapsed || host.hidden) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = host.getBoundingClientRect();
+            dragState = {
+                startX: e.clientX,
+                startY: e.clientY,
+                startW: rect.width,
+                startH: rect.height,
+                ratio: rect.width / Math.max(1, rect.height)
+            };
+            resizeHandle.setPointerCapture(e.pointerId);
+        });
+
+        resizeHandle.addEventListener("pointermove", e => {
+            if (!dragState) return;
+            const minW = 280;
+            const minH = 220;
+            const maxW = Math.max(minW, window.innerWidth - 24);
+            const maxH = Math.max(minH, window.innerHeight - 24);
+
+            // Panel is anchored top-right: dragging left increases width, dragging down increases height
+            const deltaX = dragState.startX - e.clientX;
+            const deltaY = e.clientY - dragState.startY;
+
+            let nextW = Math.min(maxW, Math.max(minW, dragState.startW + deltaX));
+            let nextH = Math.min(maxH, Math.max(minH, dragState.startH + deltaY));
+
+            if (lockAspectRatio || e.shiftKey) {
+                if (nextW / dragState.ratio > maxH) {
+                    nextH = maxH;
+                    nextW = Math.max(minW, nextH * dragState.ratio);
+                } else {
+                    nextH = Math.max(minH, nextW / dragState.ratio);
+                    nextW = Math.min(maxW, nextH * dragState.ratio);
+                }
+            }
+
+            currentPaneWidth = Math.round(nextW);
+            currentPaneHeight = Math.round(nextH);
+
+            host.style.width = `${currentPaneWidth}px`;
+            host.style.height = `${currentPaneHeight}px`;
+            host.style.maxHeight = "none";
+            dockBody.style.maxHeight = "none";
+            syncLayoutSpacing();
+        });
+
+        const endResize = () => {
+            if (!dragState) return;
+            dragState = null;
+            syncLayoutSpacing();
+        };
+        resizeHandle.addEventListener("pointerup", endResize);
+        resizeHandle.addEventListener("pointercancel", endResize);
 
         function setDockedHiddenForCalc(shouldHide) {
             if (shouldHide) {
@@ -518,13 +609,33 @@
             hiddenForCalc = false;
             host.hidden = true;
             syncLayoutSpacing();
-            chrome.storage.local.set({ floatingPanelEnabled: false });
+
+            const reopenMsg =
+                "Docked panel hidden. Turn on 'Show Docked Panel' in the extension popup to reopen.";
+
+            chrome.storage.local.set({
+                dockedPanelOpen: false,
+                wwlpProtectionStatus: { message: reopenMsg }
+            });
+
+            const statusEl = shadow.querySelector("#sessionStatus");
+            if (statusEl) {
+                statusEl.textContent = reopenMsg;
+            }
         }
 
         toggleCollapseBtn.addEventListener("click", () => {
             isCollapsed = !isCollapsed;
             host.classList.toggle("wwlp-collapsed", isCollapsed);
-            host.style.width = isCollapsed ? "220px" : `${PANE_WIDTH}px`;
+            if (isCollapsed) {
+                host.style.width = "220px";
+                host.style.height = "auto";
+            } else {
+                host.style.width = `${currentPaneWidth}px`;
+                if (currentPaneHeight) {
+                    host.style.height = `${currentPaneHeight}px`;
+                }
+            }
             toggleCollapseBtn.textContent = isCollapsed ? "Expand" : "Minimize";
             syncLayoutSpacing();
         });
@@ -560,7 +671,6 @@
             console.error("[WeBWorK Study] Could not load timer:", error);
         });
 
-        // Tab switching
         const tabButtons = qAll(".tab-btn");
         const tabPanels = qAll(".tab-panel");
 
@@ -614,6 +724,7 @@
         // Toggle switches & storage sync with extension popup
         const previewToggle = q("#enabled");
         const protectionToggle = q("#protectionEnabled");
+        const notifToggle = q("#restorationNotificationEnabled");
         const panelToggle = q("#floatingPanelEnabled");
         const calculatorToggle = q("#calculatorEnabled");
 
@@ -621,7 +732,8 @@
             [
                 "previewEnabled",
                 "protectionEnabled",
-                "floatingPanelEnabled",
+                "restorationNotificationEnabled",
+                "dockedPanelOpen",
                 "calculatorEnabled",
                 "wwlpProtectionStatus",
                 "pinnedHomework"
@@ -635,10 +747,15 @@
                     protectionToggle.checked =
                         result.protectionEnabled === undefined ? true : result.protectionEnabled;
                 }
+                if (notifToggle) {
+                    notifToggle.checked =
+                        result.restorationNotificationEnabled === undefined
+                            ? true
+                            : result.restorationNotificationEnabled;
+                }
+
                 const paneVisible =
-                    result.floatingPanelEnabled === undefined
-                        ? true
-                        : result.floatingPanelEnabled;
+                    result.dockedPanelOpen === undefined ? true : result.dockedPanelOpen;
                 if (panelToggle) panelToggle.checked = paneVisible;
                 onVisibilityChange(paneVisible);
 
@@ -663,9 +780,16 @@
             chrome.storage.local.set({ protectionEnabled: protectionToggle.checked });
         });
 
-        panelToggle?.addEventListener("change", () => {
-            chrome.storage.local.set({ floatingPanelEnabled: panelToggle.checked });
+        notifToggle?.addEventListener("change", () => {
+            chrome.storage.local.set({
+                restorationNotificationEnabled: notifToggle.checked
+            });
         });
+
+        panelToggle?.addEventListener("change", () => {
+            chrome.storage.local.set({ dockedPanelOpen: panelToggle.checked });
+        });
+
         calculatorToggle?.addEventListener("change", () => {
             chrome.storage.local.set({
                 calculatorEnabled: calculatorToggle.checked
@@ -681,8 +805,12 @@
             if (changes.protectionEnabled && protectionToggle) {
                 protectionToggle.checked = changes.protectionEnabled.newValue !== false;
             }
-            if (changes.floatingPanelEnabled) {
-                const visible = changes.floatingPanelEnabled.newValue !== false;
+            if (changes.restorationNotificationEnabled && notifToggle) {
+                notifToggle.checked =
+                    changes.restorationNotificationEnabled.newValue !== false;
+            }
+            if (changes.dockedPanelOpen) {
+                const visible = changes.dockedPanelOpen.newValue !== false;
                 if (panelToggle) panelToggle.checked = visible;
                 onVisibilityChange(visible);
             }
@@ -695,8 +823,7 @@
                     changes.wwlpProtectionStatus.newValue?.message || "";
             }
         });
-
-        // Stats tab loader (grouped by homework + filtered by selected assignment)
+        
         const refreshStatsBtn = q("#refreshStatsBtn");
         const statsStatus = q("#statsStatus");
         const statsList = q("#statsList");
